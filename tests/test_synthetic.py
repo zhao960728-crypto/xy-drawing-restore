@@ -449,7 +449,7 @@ else:
     raise AssertionError('Readback accepted a change to the drawing-wide linetype scale.')
 
 meta = yaml.safe_load((PACKAGE / 'SKILL.md').read_text(encoding='utf-8').split('---', 2)[1])
-assert meta['name'] == 'xy-drawing-restore' and meta['metadata']['version'] == '1.0.3'
+assert meta['name'] == 'xy-drawing-restore' and meta['metadata']['version'] == '1.0.4'
 assert meta['metadata']['author'] == 'XY (zhao960728-crypto)'
 summary = {'source_pages': 5, 'scale_anchors': 10, 'dxf_entities': 30, 'negative_cases': len(negatives), 'overwrite_cases': 7, 'status': 'passed', 'model_accuracy_benchmarked': False}
 (RUN / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')

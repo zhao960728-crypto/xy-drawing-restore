@@ -1,6 +1,6 @@
 # Copyright 2026 XY (GitHub: zhao960728-crypto)
 # SPDX-License-Identifier: Apache-2.0
-"""Build source/DXF comparisons and publish only a fully reviewed restoration."""
+"""Compare original pages and deliver checked, editable DXF results."""
 from contextlib import contextmanager
 import math
 from pathlib import Path
@@ -8,7 +8,8 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from page_exports import verify_page_dxf, write_page_dxf
-from restore_tools import asset_path, check_inputs, load_dxf, read_json, render_dxf_png, sha, write_json
+from precheck import SCHEMA as PRECHECK_SCHEMA, source_plan, verify_plan
+from restore_tools import asset_path, check_inputs, load_dxf, read_json, render_dxf_png, sha, source_findings, write_json
 
 
 REVIEW_CHECKS = ('geometry_and_connections', 'layout_and_scale', 'native_dimensions_and_duplicates',
@@ -125,6 +126,20 @@ def paper_width(page, record_page, frame, source_width, crop_box=None):
     return width
 
 
+def page_view(manifest_path, page, record_page):
+    from PIL import Image
+
+    source = asset_path(manifest_path.parent, page['preview'])
+    if sha(source) != page['preview_sha256']:
+        raise ValueError('Source preview changed: ' + page['id'])
+    panel = source_panel(source)
+    frame = cad_frame(record_page, panel)
+    with Image.open(source) as original:
+        source_width = original.width
+        preview_edge = min(3600, max(1800, *original.size))
+    return source, panel, frame, source_width, preview_edge
+
+
 def comparison(left, rendered, output, *, aligned=False, dark=False):
     from PIL import Image, ImageOps
 
@@ -142,23 +157,14 @@ def comparison(left, rendered, output, *, aligned=False, dark=False):
 
 
 def review_pack(args):
-    from PIL import Image
-
     manifest_path, manifest, pages, bindings, doc, ordered, redraw = load_scope(args)
     with new_directory(args.out) as stage:
         rows = []
         for index, page in enumerate(manifest['pages'], 1):
             page_id = page['id']
-            source = asset_path(manifest_path.parent, page['preview'])
-            if sha(source) != page['preview_sha256']:
-                raise ValueError('Source preview changed: ' + page_id)
-            left = source_panel(source)
-            dark = source_is_dark(left)
             record_page = pages[page_id]
-            frame = cad_frame(record_page, left)
-            with Image.open(source) as original:
-                source_width = original.width
-                preview_edge = min(3600, max(1800, *original.size))
+            source, left, frame, source_width, preview_edge = page_view(manifest_path, page, record_page)
+            dark = source_is_dark(left)
             width_mm = paper_width(page, record_page, frame, source_width)
             stem = f'page-{index:03}'
             dxf, png = stage/(stem+'.dxf'), stage/(stem+'.png')
@@ -224,7 +230,70 @@ def verify_visual_row(row, evidence):
         raise ValueError('Unresolved or unbound visual review: ' + evidence['id'])
 
 
+def verify_dimension_count(record):
+    dimensions = record.get('dimensions', [])
+    count = record.get('source_dimension_count')
+    if type(count) is not int or count != len(dimensions) or (count == 0 and not str(record.get('no_dimensions_reason', '')).strip()):
+        raise ValueError('Source dimensions must be counted from the original page: ' + record['id'])
+
+
+def deliver_prechecked(args):
+    manifest_path, manifest, pages, bindings, doc, ordered, redraw = load_scope(args)
+    precheck_sha = sha(args.precheck)
+    proof = read_json(args.precheck)
+    record = read_json(args.record)
+    plan = source_plan(record)
+    if (proof.get('schema') != PRECHECK_SCHEMA or record.get('precheck_sha256') != precheck_sha
+            or proof.get('source_plan') != plan):
+        raise ValueError('The drawing record must preserve the original precheck and its fingerprint.')
+    verify_plan(manifest_path, manifest, plan, bindings['manifest_sha256'])
+    checks = check_inputs(args.manifest, args.dxf, args.record, require_geometry_anchors=True)
+    if any(checks[key] != value for key, value in bindings.items()) or sha(args.precheck) != precheck_sha:
+        raise ValueError('Inputs changed during CAD readback.')
+    if checks['automated_checks'] != 'passed':
+        raise ValueError('Restoration still has unresolved checks: ' + '; '.join(checks['findings'][:6]))
+    sources = {source['id']: source for source in manifest['sources']}
+    for page in pages.values():
+        verify_dimension_count(page)
+    with new_directory(args.out) as stage:
+        delivered = []
+        for index, page in enumerate(manifest['pages'], 1):
+            page_id = page['id']
+            source = sources[page['source_id']]
+            binding = {'id': page_id, 'source_name': source['name'],
+                       'source_sha256': source['sha256'], 'source_page': page['page']}
+            if not ordered[page_id]:
+                delivered.append({**binding, 'status': 'empty_page_prechecked'})
+                continue
+            stem = f'page-{index:03}'
+            dxf, png = stage/(stem+'.dxf'), stage/(stem+'.png')
+            if len(pages) == 1:
+                shutil.copyfile(args.dxf, dxf)
+                if sha(dxf) != bindings['dxf_sha256']:
+                    raise ValueError('The checked DXF changed while copying.')
+                saved = doc
+            else:
+                saved = write_page_dxf(doc, ordered[page_id], redraw[page_id], dxf)
+            _, panel, frame, source_width, preview_edge = page_view(manifest_path, page, pages[page_id])
+            width_mm = paper_width(page, pages[page_id], frame, source_width)
+            render_dxf_png(saved, png, dark=source_is_dark(panel), frame=frame, paper_width_mm=width_mm,
+                           max_edge=preview_edge)
+            delivered.append({**binding, 'dxf': item(dxf), 'preview': item(png)})
+        inputs = {'manifest_sha256': manifest_path, 'dxf_sha256': args.dxf, 'record_sha256': args.record}
+        if (any(sha(path) != bindings[key] for key, path in inputs.items())
+                or sha(args.precheck) != precheck_sha or source_findings(manifest_path, manifest)):
+            raise ValueError('Inputs changed during delivery.')
+        receipt = {'status': 'delivered', **bindings, 'validation_mode': PRECHECK_SCHEMA,
+                   'precheck_sha256': precheck_sha,
+                   'checks': {**checks, 'restoration_acceptance': 'source_precheck_and_cad_readback'},
+                   'pages': delivered}
+        write_json(stage/'delivery.json', receipt)
+    return receipt
+
+
 def deliver(args):
+    if getattr(args, 'precheck', None):
+        return deliver_prechecked(args)
     _, manifest, pages, bindings, doc, ordered, redraw = load_scope(args)
     checks = check_inputs(args.manifest, args.dxf, args.record)
     if checks['automated_checks'] != 'passed':
@@ -247,10 +316,7 @@ def deliver(args):
         for index, page in enumerate(manifest['pages'], 1):
             page_id = page['id']
             record = pages[page_id]
-            dims = record.get('dimensions', [])
-            count = record.get('source_dimension_count')
-            if type(count) is not int or count != len(dims) or (count == 0 and not str(record.get('no_dimensions_reason', '')).strip()):
-                raise ValueError('Source dimensions must be counted from the original page: ' + page_id)
+            verify_dimension_count(record)
             row, decision = evidence[page_id], decisions[page_id]
             if row['source_preview_sha256'] != page['preview_sha256']:
                 raise ValueError('Review references a different source image.')

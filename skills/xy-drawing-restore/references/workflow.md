@@ -27,9 +27,25 @@
 
 `preview --dxf 文件 --out 同名.png --record 核对记录.json`从实际DXF渲染白底总览、各页实体预览、PNG细节分幅，并写`同名.preview.json`（DXF与各PNG的SHA256）。字体由使用者本机提供；缺字不能算通过。分幅只是放大实际渲染，不增加原稿或DXF的信息。密集图还需用脚本进行更高分辨率或局部渲染后查看。
 
-`check --manifest manifest.json --dxf 文件 --record 核对记录.json --out 自动检查.json`：通过退出0，不通过退出2。报告一直保留`restoration_acceptance: requires_visual_review`，不自动宣称原稿一致。它不验证参考原文的真实性、不替代识图、不证明全部尺寸都已核对。
+`check --manifest manifest.json --dxf 文件 --record 核对记录.json --out 自动检查.json`：通过退出0，不通过退出2。报告记录实体和尺寸的自动检查结果。参考原文与实际图形的对应关系由当前助手核对。
 
-## 逐页对照和正式交付
+## 出图前重点核对与直接交付
+
+制图前在实际原稿中选定每页的关键位置。用下方核对记录格式先写原稿部分，包括 `manifest_sha256`、授权范围、容差，以及页和区域的 `id`、`source_box_px`、`scale_status` 和 `anchors`。一个尺度区域至少保留一处可测量的真实轮廓或特征。此时可省略所有实际 CAD 句柄和尺寸清单。
+
+```powershell
+python restore_tools.py precheck --manifest source/manifest.json --record 原稿重点.json --out 前置核对.json
+```
+
+生成脚本可在写出 DXF 的同一次运行中补齐实际区域、锚点与原生尺寸句柄、`source_dimension_count`、`precheck_sha256` 和其他核对记录字段。`precheck_sha256` 取前置核对文件的 SHA256。用下列命令集中检查并渲染交付图。
+
+```powershell
+python restore_tools.py deliver --manifest source/manifest.json --dxf 还原.dxf --record 核对记录.json --precheck 前置核对.json --out 交付
+```
+
+交付会重验冻结原稿、核对依据、实际 DXF 的结构和原生标注。只有一页时直接交付通过检查的 DXF 字节，有多页时逐页拆分和验证。PNG 从实际 DXF 渲染。需要更改原稿、范围或尺度依据时重新前置核对。报告写明实际选定的重点和尺度参考。
+
+## 完整逐页对照路径
 
 1. 在每个实际视图或有独立细节的区域填 `source_box_px`，用 `prepare` 输出的原稿 PNG 的 `[左, 上, 右, 下]` 像素坐标。每页从原稿统计 `source_dimension_count`，将原图读数逐项关联到实际 DIMENSION；确无标注时填 `no_dimensions_reason`。比例以真实轮廓或特征为锚点，单独量尺寸对象不足以证明图形尺度。
 2. 运行 `review-pack --manifest manifest.json --dxf 当前图.dxf --record 核对记录.json --out 新对照目录`。逐页读取 `*.compare.png`，左侧为原稿、右侧为从实际 DXF 生成的预览。布局看整页，细节逐区域放大。对有可靠页框或比例基准的图，在页记录及区域内填 `cad_box_mm`，顺序为 `[最小X, 最小Y, 最大X, 最大Y]`。该窗口对应整页或 `source_box_px` 的同一范围，保留空白和相对位置。窗口不得裁去已恢复内容。黑底原稿的对照沿用黑底。
@@ -94,6 +110,6 @@
 
 ## 最终说明
 
-记录自动检查报告、实际DXF/PNG的SHA256、已查看的全部源页和预览、还原方法、字体替换、未恢复内容、视觉复核结论和审核类型（独立审核/模型自检/待人工核对）。改了原稿或DXF后重新生成核对和预览，不能复用旧图或旧通过结论。
+记录实际核对的原稿范围、还原方法、所用参考和交付文件的 SHA256。完整逐页对照路径另记录实际视觉核对类型。更改原稿或 DXF 后重新执行适用的核对。
 
 只承诺实际完成的范围：结构与尺度自动检查不等于文字、布局、全几何一致性审核，也不等于AutoCAD桌面或实体制造验收。

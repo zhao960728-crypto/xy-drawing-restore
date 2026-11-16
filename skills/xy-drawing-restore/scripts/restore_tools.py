@@ -405,16 +405,9 @@ def check_embedded_images(page, expected, page_handles, scope, findings):
         findings.append(f"{page['id']}/{image_id}: PDF image occurrence has no restoration disposition.")
 
 
-def check_inputs(manifest_path, dxf_path, record_path):
-    from ezdxf.disassemble import recursive_decompose
-    manifest_path = Path(manifest_path).resolve()
-    manifest, record = read_json(manifest_path), read_json(record_path)
+def source_findings(manifest_path, manifest):
     root = manifest_path.parent
-    doc = load_dxf(dxf_path)
-    findings, anchors, dimension_readings = [], [], []
-    entities = {entity.dxf.handle: entity for entity in doc.modelspace()}
-    if record.get('manifest_sha256') != sha(manifest_path):
-        findings.append('Source manifest fingerprint does not match the record.')
+    findings = []
     if manifest.get('schema') != 'xy-local-restoration-source-v1':
         findings.append('Unsupported source manifest.')
     for source in manifest['sources']:
@@ -424,6 +417,20 @@ def check_inputs(manifest_path, dxf_path, record_path):
         for key in ('preview', 'native'):
             if key in page and sha(asset_path(root, page[key])) != page[key + '_sha256']:
                 findings.append('Source extraction changed: ' + page['id'] + '/' + key)
+    return findings
+
+
+def check_inputs(manifest_path, dxf_path, record_path, *, require_geometry_anchors=False):
+    from ezdxf.disassemble import recursive_decompose
+
+    manifest_path = Path(manifest_path).resolve()
+    manifest, record = read_json(manifest_path), read_json(record_path)
+    root = manifest_path.parent
+    doc = load_dxf(dxf_path)
+    findings, anchors, dimension_readings = source_findings(manifest_path, manifest), [], []
+    entities = {entity.dxf.handle: entity for entity in doc.modelspace()}
+    if record.get('manifest_sha256') != sha(manifest_path):
+        findings.append('Source manifest fingerprint does not match the record.')
     if not record.get('scope_description', '').strip() or record.get('scope') not in {'entire_source', 'selected_region'}:
         findings.append('Record the user-authorized restoration scope.')
     if int(doc.units) != 4:
@@ -507,7 +514,11 @@ def check_inputs(manifest_path, dxf_path, record_path):
                     tol = finite_number(anchor.get('tolerance_mm', tolerance))
                     if tol > tolerance:
                         raise ValueError('Anchor tolerance exceeds task tolerance.')
-                    actual = measurement([entities[h] for h in refs], anchor['kind'])
+                    features = [entities[h] for h in refs]
+                    if (require_geometry_anchors and anchor['kind'] in {'bbox_width', 'bbox_height'}
+                            and any(entity.dxftype() in TEXT_TYPES | {'DIMENSION', 'POINT'} for entity in features)):
+                        raise ValueError('A prechecked bounding box must use actual geometry handles.')
+                    actual = measurement(features, anchor['kind'])
                     if not math.isfinite(actual):
                         raise ValueError('Measured value is non-finite.')
                     passed = abs(actual - expected) <= tol + 1e-9
@@ -689,18 +700,28 @@ def main():
             p.add_argument('--manifest', required=True)
             p.add_argument('--record', required=True)
         p.set_defaults(func=func)
+    from precheck import precheck
+
+    p = sub.add_parser('precheck', help='Freeze selected original features before drawing.')
+    for field in ('manifest', 'record', 'out'):
+        p.add_argument('--'+field, required=True)
+    p.set_defaults(func=precheck)
     from delivery import review_pack, deliver
     for name, func in (('review-pack', review_pack), ('deliver', deliver)):
         p = sub.add_parser(name)
         for field in ('manifest', 'dxf', 'record', 'out'):
             p.add_argument('--'+field, required=True)
         if name == 'deliver':
-            p.add_argument('--pack', required=True)
-            p.add_argument('--review', required=True)
+            mode = p.add_mutually_exclusive_group(required=True)
+            mode.add_argument('--precheck')
+            mode.add_argument('--pack')
+            p.add_argument('--review')
         p.set_defaults(func=func)
     args = parser.parse_args()
     if getattr(args, 'max_pixels', 1) <= 0:
         parser.error('--max-pixels must be positive')
+    if args.command == 'deliver' and bool(args.pack) != bool(args.review):
+        parser.error('Use --precheck or the pair --pack and --review.')
     try:
         result = args.func(args)
         print(json.dumps(result, ensure_ascii=False, default=json_default, allow_nan=False))
