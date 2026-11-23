@@ -4,7 +4,7 @@
 
 原始出处 <https://github.com/zhao960728-crypto/xy-drawing-restore>
 
-这份授权也适用于此前公开的版本。完整条款见[原始出处授权](LICENSE-SOURCE.txt)。
+完整条款见[原始出处授权](LICENSE)。
 
 ## 图纸、服务与第三方依赖
 

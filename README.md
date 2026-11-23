@@ -6,7 +6,7 @@
 
 ## 下载与使用
 
-1. 下载 [1.0.3 技能包（含更新后的授权说明）](https://github.com/zhao960728-crypto/xy-drawing-restore/releases/download/v1.0.3/xy-drawing-restore-1.0.3-attribution.zip)，解压得到 `xy-drawing-restore/` 目录。发布记录和校验文件见 [v1.0.3 Release](https://github.com/zhao960728-crypto/xy-drawing-restore/releases/tag/v1.0.3)。
+1. 下载 [1.0.3 技能包](https://github.com/zhao960728-crypto/xy-drawing-restore/releases/download/v1.0.3/xy-drawing-restore-1.0.3.zip)，解压得到 `xy-drawing-restore/` 目录。发布记录和校验文件见 [v1.0.3 Release](https://github.com/zhao960728-crypto/xy-drawing-restore/releases/tag/v1.0.3)。
 2. 将解压后的整个目录添加到支持本地技能的 AI 助手，入口是 `SKILL.md`。从源码使用时，添加仓库中的 `skills/xy-drawing-restore/` 目录。
 3. 在助手中提供 PDF、扫描图或图纸照片，并说明还原范围或已知尺寸。各助手平台的技能导入和 Python 执行方式以其文档为准。
 
@@ -31,7 +31,7 @@ python "xy-drawing-restore/scripts/bootstrap.py" --env "C:/my-drawing-task/.venv
 
 ## 授权
 
-本项目原创部分可免费使用、商用和闭源二开。对外分发原版或衍生版时，只需注明一次原始仓库地址。 [原始仓库](https://github.com/zhao960728-crypto/xy-drawing-restore) · [授权全文](LICENSE-SOURCE.txt) · [商业使用说明](COMMERCIAL_USE.md)
+本项目原创部分可免费使用、商用和闭源二开。对外分发原版或衍生版时，只需注明一次原始仓库地址。 [原始仓库](https://github.com/zhao960728-crypto/xy-drawing-restore) · [授权全文](LICENSE) · [商业使用说明](COMMERCIAL_USE.md)
 
 第三方依赖按各自的许可使用。[第三方依赖说明](THIRD_PARTY_NOTICES.md)
 

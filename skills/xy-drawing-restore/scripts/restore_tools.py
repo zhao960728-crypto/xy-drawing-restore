@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 XY (GitHub: zhao960728-crypto)
-# SPDX-License-Identifier: Apache-2.0 OR LicenseRef-XY-Source
+# SPDX-License-Identifier: LicenseRef-XY-Source
 """Local source extraction, DXF measurements and previews. Not an OCR/model engine."""
 from __future__ import annotations
 import argparse

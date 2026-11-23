@@ -1,5 +1,5 @@
 # Copyright 2026 XY (GitHub: zhao960728-crypto)
-# SPDX-License-Identifier: Apache-2.0 OR LicenseRef-XY-Source
+# SPDX-License-Identifier: LicenseRef-XY-Source
 """Compare original pages and deliver checked, editable DXF results."""
 from contextlib import contextmanager
 import math
