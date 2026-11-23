@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 XY (GitHub: zhao960728-crypto)
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-XY-Source
 """Build a small, explicit source-only skill distribution."""
 from pathlib import Path
 import hashlib

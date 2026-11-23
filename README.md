@@ -31,7 +31,11 @@ python "xy-drawing-restore/scripts/bootstrap.py" --env "C:/my-drawing-task/.venv
 
 ## 授权
 
-本项目自有代码与文档采用 **Apache-2.0**，允许免费商用、修改和再分发。对外分发时保留许可证、相关版权和 NOTICE 署名，并标明修改。详见 [商业使用与署名说明](COMMERCIAL_USE.md)、[LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [第三方依赖说明](THIRD_PARTY_NOTICES.md)。免费许可不附送模型额度、第三方服务、托管、支持或制造质量保证。
+本项目原创部分可免费使用、商用和闭源二开。对外分发原版或衍生版时，只需注明一次原始仓库地址。 [原始仓库](https://github.com/zhao960728-crypto/xy-drawing-restore) · [授权全文](LICENSE) · [商业使用说明](COMMERCIAL_USE.md)
+
+第三方依赖按各自的许可使用。[第三方依赖说明](THIRD_PARTY_NOTICES.md)
+
+免费许可不附送模型额度、第三方服务、托管、支持或制造质量保证。
 
 ## 验证状态
 

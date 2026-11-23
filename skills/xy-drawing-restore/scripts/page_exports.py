@@ -1,5 +1,5 @@
 # Copyright 2026 XY (GitHub: zhao960728-crypto)
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-XY-Source
 """Readback checks for independent page DXFs."""
 import hashlib
 import json
