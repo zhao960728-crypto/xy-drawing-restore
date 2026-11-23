@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 XY (GitHub: zhao960728-crypto)
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: Apache-2.0 OR LicenseRef-XY-Source
 """Build a small, explicit source-only skill distribution."""
 from pathlib import Path
 import hashlib
@@ -13,7 +13,7 @@ SKILL = ROOT / 'skills/xy-drawing-restore'
 FILES = ['SKILL.md', 'references/workflow.md', 'scripts/bootstrap.py',
          'scripts/restore_tools.py', 'scripts/restoration_geometry.py', 'scripts/delivery.py',
          'scripts/page_exports.py', 'scripts/requirements.txt']
-NOTICES = ['LICENSE', 'NOTICE', 'COMMERCIAL_USE.md', 'THIRD_PARTY_NOTICES.md']
+NOTICES = ['LICENSE', 'LICENSE-SOURCE.txt', 'NOTICE', 'COMMERCIAL_USE.md', 'THIRD_PARTY_NOTICES.md']
 
 
 def main():

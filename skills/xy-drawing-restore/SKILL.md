@@ -53,4 +53,4 @@ metadata:
 
 ## 许可与来源
 
-本技能自有代码与文档采用 Apache-2.0。商业使用、分发和署名说明见随包 [COMMERCIAL_USE.md](COMMERCIAL_USE.md)、[LICENSE](LICENSE)、[NOTICE](NOTICE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+本技能的原创代码与文档可免费商用和闭源二开。对外分发原版或衍生版时，只需注明一次原始仓库地址。 [原始仓库](https://github.com/zhao960728-crypto/xy-drawing-restore) · [授权全文](LICENSE-SOURCE.txt) · [第三方依赖](THIRD_PARTY_NOTICES.md)

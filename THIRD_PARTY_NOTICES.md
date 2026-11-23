@@ -12,7 +12,7 @@
 | pdfplumber | 0.11.10 | MIT | [PyPI](https://pypi.org/project/pdfplumber/0.11.10/) |
 | pypdfium2 | 5.14.0 | Apache-2.0 / BSD-3-Clause；PDFium 与所含组件另有声明 | [PyPI](https://pypi.org/project/pypdfium2/5.14.0/) |
 
-这些组件不因本项目使用 Apache-2.0 而改用同一许可。若自行制作离线包、安装器或容器并再分发依赖，须随实际分发的版本保留各组件要求的 LICENSE、NOTICE 和其他许可材料；特别是 PDFium 所含组件的完整许可，不能以本文件替代。以所选 wheel、源码或构建物中的声明为准。
+以上组件分别适用其上游许可。若自行制作离线包、安装器或容器并再分发依赖，须随实际分发的版本保留各组件要求的 LICENSE、NOTICE 和其他许可材料；特别是 PDFium 所含组件的完整许可，不能以本文件替代。以所选 wheel、源码或构建物中的声明为准。
 
 中文显示使用安装者本机字体。本项目没有授权再分发系统字体，制作安装器或嵌入字体时应单独确认相应许可。
 
