@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / 'skills/xy-drawing-restore'
 FILES = ['SKILL.md', 'references/workflow.md', 'scripts/bootstrap.py',
          'scripts/restore_tools.py', 'scripts/restoration_geometry.py', 'scripts/delivery.py',
-         'scripts/page_exports.py', 'scripts/requirements.txt']
+         'scripts/page_exports.py', 'scripts/precheck.py', 'scripts/requirements.txt']
 NOTICES = ['LICENSE', 'NOTICE', 'COMMERCIAL_USE.md', 'THIRD_PARTY_NOTICES.md']
 
 

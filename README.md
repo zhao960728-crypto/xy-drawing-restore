@@ -2,11 +2,11 @@
 
 独立的图纸还原项目。配合具备识图、文件操作和 Python 执行能力的 AI 助手，将 PDF、扫描图或照片还原为可编辑 DXF，并生成 PNG 预览和尺寸核对记录。
 
-`main` 源码版本 **1.0.4**，下载页提供 **1.0.3** 发布包。作者 **XY（GitHub：zhao960728-crypto）**。
+当前版本 **1.0.4**。作者 **XY（GitHub：zhao960728-crypto）**。
 
 ## 下载与使用
 
-1. 下载 [1.0.3 技能包](https://github.com/zhao960728-crypto/xy-drawing-restore/releases/download/v1.0.3/xy-drawing-restore-1.0.3.zip)，解压得到 `xy-drawing-restore/` 目录。发布记录和校验文件见 [v1.0.3 Release](https://github.com/zhao960728-crypto/xy-drawing-restore/releases/tag/v1.0.3)。
+1. 下载 [1.0.4 技能包](https://github.com/zhao960728-crypto/xy-drawing-restore/releases/download/v1.0.4/xy-drawing-restore-1.0.4.zip)，解压得到 `xy-drawing-restore/` 目录。发布记录和校验文件见 [v1.0.4 Release](https://github.com/zhao960728-crypto/xy-drawing-restore/releases/tag/v1.0.4)。
 2. 将解压后的整个目录添加到支持本地技能的 AI 助手，入口是 `SKILL.md`。从源码使用时，添加仓库中的 `skills/xy-drawing-restore/` 目录。
 3. 在助手中提供 PDF、扫描图或图纸照片，并说明还原范围或已知尺寸。各助手平台的技能导入和 Python 执行方式以其文档为准。
 
@@ -25,7 +25,7 @@ python "xy-drawing-restore/scripts/bootstrap.py" --env "C:/my-drawing-task/.venv
 - 交付可编辑 DXF、PNG 预览、来源与尺度记录、自动检查结果；保留输入原稿和生成代码。
 - 按真实原图尺寸、明确比例或用户给定参考长度建立毫米尺度，缺少依据时需要确认。
 - 可编辑曲线使用原生圆弧或有误差边界的连续多段线。局部复杂花纹保留轮廓与空隙，尺寸使用原生 DIMENSION 并从实际文件回读。
-- 源码版支持在出图前用 `precheck` 固定原稿重点，生成后运行 `deliver --precheck` 一次完成实际 DXF 回读与逐页交付。可按任务要求使用完整逐页对照流程。
+- 1.0.4 支持在出图前用 `precheck` 固定原稿重点，生成后运行 `deliver --precheck` 一次完成实际 DXF 回读与逐页交付。可按任务要求使用完整逐页对照流程。
 - 自动检查覆盖已声明的实体和尺寸参考。按原稿核对形状、孔位、文字和视图关系，报告具体核对范围。
 - 0.05 mm 为默认尺寸核对容差。具体还原效果按原稿逐页复核。
 
@@ -39,4 +39,4 @@ python "xy-drawing-restore/scripts/bootstrap.py" --env "C:/my-drawing-task/.venv
 
 ## 验证状态
 
-1.0.3 的本地合成回归覆盖曲线和装饰轮廓重建、原生尺寸读数、逐页对照及交付检查。测试范围、复现方式和适用边界见 [验证说明](docs/VALIDATION.md)。
+合成回归覆盖曲线和轮廓重建、原生尺寸读数、逐页对照及交付检查。1.0.4 增加关键尺度预检，并在依据变化或实际尺寸不符时阻止交付。测试范围、复现方式和适用边界见 [验证说明](docs/VALIDATION.md)。
