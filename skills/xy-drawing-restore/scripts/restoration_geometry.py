@@ -323,6 +323,58 @@ def restore_color_artwork(layout, image, pixel_to_cad, *, colors=24, matte=(255,
     return result
 
 
+def restore_pdf_embedded_view(layout, page, occurrence, pdf_to_cad, *, colors=20, dxfattribs=None):
+    """Restore an isolated PDF image occurrence using its rendered alpha mask."""
+    from itertools import islice
+
+    import numpy as np
+    from PIL import Image
+    from pypdfium2 import raw
+
+    if type(occurrence) is not int or occurrence < 1 or page.get_rotation() != 0:
+        raise ValueError('Select a one-based image occurrence on an upright PDF page')
+    images = page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE], max_depth=1)
+    source = next(islice(images, occurrence-1, occurrence), None)
+    if source is None:
+        raise ValueError('No matching top-level image occurrence')
+    left, bottom, right, top = source.get_bounds()
+    x0, y0, x1, y1 = page.get_bbox()
+    width, height = right-left, top-bottom
+    transform = source.get_matrix()
+    dimensions = source.get_px_size()
+    if (not (x0 <= left < right <= x1 and y0 <= bottom < top <= y1)
+            or width*height > .24*(x1-x0)*(y1-y0) or min(width,height) < 25
+            or abs(transform.b)+abs(transform.c) > .001 or min(transform.a,transform.d) <= 0
+            or not 2000 <= dimensions[0]*dimensions[1] <= 450_000):
+        raise ValueError('PDF occurrence needs independent reconstruction of its placement')
+    bitmap = source.get_bitmap(render=True)
+    try:
+        image = bitmap.to_pil().convert('RGBA')
+    finally:
+        bitmap.close()
+    white = Image.new('RGBA', image.size, 'white')
+    visible = Image.alpha_composite(white,image).convert('RGB')
+    samples = np.asarray(visible)
+    ink = samples.min(axis=2) < 235
+    if (not .015 <= ink.mean() <= .68 or np.r_[ink[0],ink[-1],ink[:,0],ink[:,-1]].mean() > .015):
+        raise ValueError('PDF occurrence has no isolated view silhouette')
+    rendered = page.render(crop=(left-x0,bottom-y0,x1-right,y1-top), may_draw_forms=False)
+    try:
+        region = rendered.to_pil().convert('RGB')
+    finally:
+        rendered.close()
+    estimate = visible.resize(region.size, Image.Resampling.BILINEAR)
+    difference = np.abs(np.asarray(region,dtype=np.int16)-np.asarray(estimate,dtype=np.int16)).max(axis=2)
+    if difference.mean() > 9 or (difference>44).mean() > .045:
+        raise ValueError('PDF occurrence overlaps or differs from the rendered page')
+
+    def pixel_to_cad(points):
+        pdf = points*np.array((width/image.width,-height/image.height)) + (left,top)
+        return pdf_to_cad(pdf)
+
+    return restore_color_artwork(layout,image,pixel_to_cad,colors=colors,matte_tolerance=20,dxfattribs=dxfattribs)
+
+
 def dimension_measurement(entity):
     """Read native definition geometry, never group 42 or display text as truth.
 

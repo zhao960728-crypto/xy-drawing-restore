@@ -706,6 +706,12 @@ def main():
     for field in ('manifest', 'record', 'out'):
         p.add_argument('--'+field, required=True)
     p.set_defaults(func=precheck)
+    from sheet_audit import audit
+
+    p = sub.add_parser('sheet-audit', help='Compare full-page source, first recognition, and reviewed DXF inventories.')
+    for field in ('reference', 'first', 'final', 'dxf', 'out'):
+        p.add_argument('--'+field, required=True)
+    p.set_defaults(func=audit)
     from delivery import review_pack, deliver
     for name, func in (('review-pack', review_pack), ('deliver', deliver)):
         p = sub.add_parser(name)
