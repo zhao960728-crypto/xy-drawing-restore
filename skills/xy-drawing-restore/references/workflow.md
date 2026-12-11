@@ -11,6 +11,7 @@
 - 自定义 PDF 字体的字符编码有时只是签名、章印或符号的索引。以实际显示轮廓为准。已有来源轮廓时，用有界折线及 `add_filled_paths` 按原始填充规则还原，保留孔洞、重叠和颜色。嵌入式彩色图像可用 `restore_color_artwork` 恢复为可编辑色块。对少量但有意义的颜色，使用从原稿采样的 `source_palette`；原图内部白色确属图案时可用 `matte=None`。逐项比对边缘、孔、层次和遮挡。
 - `restore_pdf_embedded_view` 接收 PDFium 页、页内顶层图片序号和已核的 PDF 坐标到毫米变换。它读出带透明蒙版的实际显示和位置，回比原页后生成可编辑填色轮廓。若遇到覆盖、复杂变换或不可靠的画面，按原有流程逐区重建。
 - 页ID如`s1-p1`。PDF原生坐标和渲染页尺寸均保留，注意旋转/cropbox可能不同。原生路径不是已确认的毫米几何。
+- `title_fields` 将板厚、规格、展开尺寸、外形尺寸、固定距和纸面比例按含义记录，保留原文、读数和原稿位置。分格读数按相邻格位提取，分开的数字和乘号保留源字样。文字提取漏掉比例冒号时，可结合原稿对应位置的轮廓笔画核对。纸面比例单独记录，毫米几何仍以实际尺寸依据定标。
 
 多帧TIFF和动画图逐帧列出；拍照图先应用EXIF方向。所有页须看实际PNG。PDF隐藏/裁剪/遮挡路径可能不属于可见原图，须对照渲染后再取用。文本和尺寸原文按原稿保留，不以通用OCR结论替代图像核对。扫描图不使用固定轮廓模板，应为当前原稿编程拟合；可解析圆弧优先恢复为原生ARC/CIRCLE，不为减少代码丢掉文字或视图。
 
@@ -121,6 +122,8 @@ python restore_tools.py deliver --manifest source/manifest.json --dxf 还原.dxf
 三份 JSON 都包含 `source_sha256` 和 `pages`。每页包含 `page`、`dimensions`、`holes_slots`、`text` 和 `views`。同类每处有一条记录。尺寸和文字用 `text`，孔槽用 `kind`，视图用 `name`。`box` 逐项记录在原稿页上从左上起算的 `[左, 上, 右, 下]` 百分比坐标，范围为 0 到 100。遇到异形槽或投影孔，按核对时看到的形态确认其零件含义。`checked` 写为 `false` 可保留读回但未通过的记录。
 
 首轮清单在生成前写入 `before_generation: true`，最终清单写入实际 DXF 字节的 `dxf_sha256`。同一尺寸重复出现时保留各自的原稿位置。按报告的 `matched / expected` 分别统计各类覆盖率，同时查看 `unmatched_observations` 和意外出现的页面。清单与实际文件的独立核对按原有交付流程执行。
+
+有标题参数的页还可提供 `title_fields`。在每项中填写 `field`、`source_text`、`value_text` 和 `box`。字段名使用 `thickness`、`specification`、`unfolded_size`、`overall_size`、`fixed_distance` 或 `scale`。审计同时比较字段分类、实际读数和标点完备的原文。
 
 ```powershell
 python scripts/restore_tools.py sheet-audit --reference source-ledger.json --first first-recognition.json --final final-review.json --dxf drawing.dxf --out sheet-audit.json

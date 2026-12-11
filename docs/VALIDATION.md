@@ -24,6 +24,7 @@
 python -X utf8 tests/test_synthetic.py
 python -X utf8 tests/test_prechecked_delivery.py
 python -X utf8 tests/test_sheet_audit.py
+python -X utf8 tests/test_restoration_fields.py
 python tools/package_skill.py
 ```
 

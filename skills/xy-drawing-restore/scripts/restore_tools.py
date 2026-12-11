@@ -73,6 +73,49 @@ def embedded_images(page):
     ]
 
 
+def pdf_title_fields(page):
+    """Extract localized title cells from the same native text used by prepare."""
+    from restoration_fields import parse_title_label, title_fields
+
+    def percent(rect):
+        return [max(0.,min(100.,100*coordinate/size)) for coordinate,size in zip(rect,(page.width,page.height)*2)]
+
+    observations = []
+    for line in page.extract_text_lines(return_chars=True):
+        pieces = []
+        for char in line.get('chars',[]):
+            if not char.get('upright'):
+                continue
+            if (not pieces or char['x0']-pieces[-1][-1]['x1'] > max(2.0,.72*char.get('size',0.))):
+                pieces.append([])
+            pieces[-1].append(char)
+        for chars in pieces:
+            bounds = [min(c['x0'] for c in chars), min(c['top'] for c in chars),
+                      max(c['x1'] for c in chars),max(c['bottom'] for c in chars)]
+            observations.append({'text':''.join(c['text'] for c in chars),'box':percent(bounds),'origin':'native_pdf_text'})
+    if len(page.lines)<=12000:
+        for mark in page.annots:
+            label=mark.get('contents') or ''
+            parsed=parse_title_label(label)
+            x,y,u,v=(mark[key] for key in ('x0','top','x1','bottom'))
+            w,h=u-x,v-y
+            if (not parsed or parsed[0]!='scale' or not parsed[1] or len(label)>32
+                    or mark.get('data',{}).get('F',0) & 35 or not 8<=h<=50 or not 20<=w<=135):
+                continue
+            strokes=[line for line in page.lines if line.get('stroke')
+                     and x+.43*w<=line['x0']<=line['x1']<=u and y<=line['top']<line['bottom']<=v
+                     and line['width']<=.035*h and .045*h<=line['height']<=.21*h]
+            pairs=[]
+            for dash in sorted(strokes,key=lambda line:line['x0']):
+                if any(abs(dash['x0']-other['x0'])<=.035*h and .62*dash['height']<=other['height']<=1.6*dash['height']
+                       and .07*h<=other['top']-dash['bottom']<=.26*h for other in strokes):
+                    if not pairs or dash['x0']-pairs[-1]>.10*h:
+                        pairs.append(dash['x0'])
+            if len(pairs)==label.count(':')+label.count('：'):
+                observations.append({'text':label,'box':percent((x,y,u,v)),'origin':'outline_scale_punctuation'})
+    return title_fields(observations)
+
+
 def prepare(args):
     from PIL import Image, ImageOps
     root = Path(args.out).resolve()
@@ -111,7 +154,8 @@ def prepare(args):
                                        'rotation': page.rotation, 'cropbox': page.cropbox,
                                        'text': page.extract_text() or '', 'chars': page.chars,
                                        'lines': page.lines, 'rects': page.rects, 'curves': page.curves,
-                                       'embedded_images': embedded_images(page)}
+                                       'embedded_images': embedded_images(page),
+                                       'title_fields': pdf_title_fields(page)}
                         write_json(extracted, native_data)
                         rendered_page = rendered[page_index]
                         try:

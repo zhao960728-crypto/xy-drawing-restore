@@ -6,6 +6,7 @@ import math
 import re
 import unicodedata
 
+from restoration_fields import FIELD_KEYS
 
 CATEGORIES = ('dimensions', 'holes_slots', 'text', 'views')
 SYMBOLS = str.maketrans({'⌀':'Ø', '∅':'Ø', 'ϕ':'Ø', 'φ':'Ø', 'Φ':'Ø', '−':'-',
@@ -22,6 +23,11 @@ def normalized(text):
 
 
 def _value(item, category):
+    if category=='title_fields':
+        field, value, literal = (item.get(k) for k in ('field','value_text','source_text'))
+        if field not in FIELD_KEYS or not all(isinstance(x,str) and x.strip() for x in (value,literal)):
+            raise ValueError('A title field needs its semantic field, original value and original text.')
+        return field, normalized(value), normalized(literal)
     key = {'views':'name', 'holes_slots':'kind'}.get(category, 'text')
     value = item.get(key)
     if not isinstance(value, str) or not value.strip():
@@ -79,7 +85,7 @@ def _distance(a,b,category):
     limit = 2.1 if category == 'holes_slots' else 2.5
     if max(center_delta) <= limit:
         return math.hypot(*center_delta)
-    if category in {'dimensions','text'}:
+    if category in {'dimensions','text','title_fields'}:
         # A callout can be listed with its leader or enclosing table cell.
         overlap = _intersection(a,b) / min(_area(a), _area(b))
         if overlap >= .50:
@@ -139,10 +145,12 @@ def _match(expected, actual, category):
 def evaluate(reference, observation):
     """Score one inventory with one-to-one matches in each original page."""
     source_pages, observed_pages = _page_map(reference), _page_map(observation)
-    pages, totals = [], {category:{'matched':0,'expected':0,'observed':0} for category in CATEGORIES}
+    categories = CATEGORIES + (('title_fields',) if any('title_fields' in row
+                         for row in (*source_pages.values(),*observed_pages.values())) else ())
+    pages, totals = [], {category:{'matched':0,'expected':0,'observed':0} for category in categories}
     for page in sorted(source_pages.keys() | observed_pages.keys()):
         source, observed = source_pages.get(page,{}), observed_pages.get(page,{})
-        fields = {k:_match(_rows(source,k),_rows(observed,k),k) for k in CATEGORIES}
+        fields = {k:_match(_rows(source,k),_rows(observed,k),k) for k in categories}
         for category, values in fields.items():
             for key in totals[category]:
                 totals[category][key] += values[key]
